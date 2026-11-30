@@ -5,6 +5,7 @@ session_start();
 require_once __DIR__ . '/config/database.php';
 
 $eventId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$isScannedEvent = isset($_GET['scanned']) && (string)$_GET['scanned'] === '1';
 
 if ($eventId <= 0) {
     header('Location: index.php');
@@ -28,11 +29,6 @@ try {
     $minPriceRow = $pkgStmt->fetch(PDO::FETCH_ASSOC);
     $startingPrice = $minPriceRow['min_price'] ?? 0.00;
 
-    // Fetch registered event partners from event_partners table
-    $partnerStmt = $pdo->prepare("SELECT * FROM event_partners WHERE event_id = ? ORDER BY id ASC");
-    $partnerStmt->execute([$eventId]);
-    $eventPartners = $partnerStmt->fetchAll(PDO::FETCH_ASSOC);
-
 } catch (Exception $e) {
     header('Location: index.php');
     exit;
@@ -45,7 +41,7 @@ function rnEscape(mixed $value): string
 
 /**
  * Reusable crisp inline SVG icon helper (replaces emojis).
- * Available icons: 'calendar', 'clock', 'pin', 'ticket', 'arrow'
+ * Available icons: 'calendar', 'clock', 'pin', 'ticket', 'arrow', 'check', 'share'
  */
 function rnIcon(string $name, string $class = 'rn-icon'): string
 {
@@ -55,6 +51,8 @@ function rnIcon(string $name, string $class = 'rn-icon'): string
         'pin'      => '<svg class="' . $class . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
         'ticket'   => '<svg class="' . $class . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>',
         'arrow'    => '<svg class="' . $class . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>',
+        'check'    => '<svg class="' . $class . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+        'share'    => '<svg class="' . $class . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>',
     ];
 
     return $icons[$name] ?? '';
@@ -72,6 +70,12 @@ $eventLocation = (string)$event['location'];
 $eventPoster = (string)$event['poster_path'];
 $eventStatus = strtoupper((string)($event['status'] ?? 'UPCOMING'));
 $pageTitle = rnEscape($eventName) . " | Rave Nations Events";
+
+// Build dynamic QR & Share target URL using current host & event ID
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$host = (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
+$scriptDir = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/eventinfor.php'))), '/');
+$qrTargetUrl = $scheme . '://' . $host . ($scriptDir !== '' && $scriptDir !== '.' ? $scriptDir : '') . '/eventinfor.php?id=' . $eventId . '&scanned=1';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -86,7 +90,7 @@ $pageTitle = rnEscape($eventName) . " | Rave Nations Events";
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style/navbar.css?v=102">
-    <link rel="stylesheet" href="style/eventinfor.css?v=2.1">
+    <link rel="stylesheet" href="style/eventinfor.css?v=2.3">
     <link rel="stylesheet" href="style/footer.css?v=76">
 
     <!-- Navbar & Analytics JS -->
@@ -104,17 +108,24 @@ $pageTitle = rnEscape($eventName) . " | Rave Nations Events";
 
     <main class="rn-event-detail-main">
 
-        <!-- Top Cinematic Banner -->
+        <!-- Top Centered Cinematic Hero Banner -->
         <section class="rn-event-banner">
             <div class="banner-bg-img" style="background-image: url('<?= rnEscape($eventPoster) ?>');"></div>
             <div class="banner-gradient-overlay"></div>
 
-            <div class="rn-container banner-content-wrapper">
+            <div class="rn-container banner-content-wrapper banner-centered">
                 <div class="breadcrumb-nav">
                     <a href="index.php">Home</a> <span>/</span> <a href="index.php#events">Events</a> <span>/</span> <strong><?= rnEscape($eventName) ?></strong>
                 </div>
 
-                <div class="banner-hero-row">
+                <?php if ($isScannedEvent): ?>
+                <div class="scanned-event-banner" role="status">
+                    <?= rnIcon('check', 'rn-icon rn-icon-sm') ?>
+                    <span>Scanned Event #<?= $eventId ?>: <strong><?= rnEscape($eventName) ?></strong></span>
+                </div>
+                <?php endif; ?>
+
+                <div class="banner-hero-row banner-hero-centered">
                     <div class="banner-poster-preview">
                         <img src="<?= rnEscape($eventPoster) ?>" alt="<?= rnEscape($eventName) ?>" loading="eager" decoding="async">
                     </div>
@@ -148,6 +159,16 @@ $pageTitle = rnEscape($eventName) . " | Rave Nations Events";
             <!-- Left Info Column -->
             <div class="rn-event-left-col">
 
+                <?php if ($isScannedEvent): ?>
+                <div class="event-info-card scanned-summary-card" data-rn-reveal>
+                    <span class="event-card-label">SCANNED EVENT</span>
+                    <h3>Event QR Verified (ID #<?= $eventId ?>)</h3>
+                    <p class="event-full-desc">
+                        You opened <strong><?= rnEscape($eventName) ?></strong> via event QR scan on <strong><?= rnEscape($formattedDate) ?></strong> at <strong><?= rnEscape($formattedTime) ?></strong> (<?= rnEscape($eventLocation) ?>).
+                    </p>
+                </div>
+                <?php endif; ?>
+
                 <!-- About Event Card -->
                 <div class="event-info-card" data-rn-reveal>
                     <span class="event-card-label">EVENT OVERVIEW</span>
@@ -156,31 +177,6 @@ $pageTitle = rnEscape($eventName) . " | Rave Nations Events";
                         <?= nl2br(rnEscape($event['description'] ?? '')) ?>
                     </p>
                 </div>
-
-                <!-- Database Event Partners Section -->
-                <?php if (!empty($eventPartners)): ?>
-                <div class="event-info-card rn-partners-section" data-rn-reveal>
-                    <span class="event-card-label">OFFICIAL COLLABORATORS</span>
-                    <h3>Event Partners</h3>
-                    <div class="rn-partners-grid">
-                        <?php foreach ($eventPartners as $partner): ?>
-                            <article class="rn-partner-card">
-                                <?php if (!empty($partner['poster_path'])): ?>
-                                    <div class="rn-partner-poster-box">
-                                        <img src="<?= rnEscape($partner['poster_path']) ?>" alt="<?= rnEscape($partner['partner_name']) ?>" loading="lazy" decoding="async">
-                                    </div>
-                                <?php endif; ?>
-                                <div class="rn-partner-info">
-                                    <h4 class="rn-partner-name"><?= rnEscape($partner['partner_name']) ?></h4>
-                                    <?php if (!empty($partner['description'])): ?>
-                                        <p class="rn-partner-desc"><?= rnEscape($partner['description']) ?></p>
-                                    <?php endif; ?>
-                                </div>
-                            </article>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-                <?php endif; ?>
 
                 <!-- Location Map Section -->
                 <div class="event-info-card" data-rn-reveal>
@@ -207,7 +203,7 @@ $pageTitle = rnEscape($eventName) . " | Rave Nations Events";
 
             </div>
 
-            <!-- Right Sticky Booking Sidebar (Moves above details on mobile) -->
+            <!-- Right Sticky Booking Sidebar -->
             <aside class="rn-event-right-col">
                 <div class="booking-sidebar-card" data-rn-reveal>
 
@@ -244,12 +240,32 @@ $pageTitle = rnEscape($eventName) . " | Rave Nations Events";
                         </a>
                     </div>
 
-                    <!-- QR Code -->
+                    <!-- Event QR Code + Share Link -->
                     <div class="sidebar-actions-row">
                         <div class="qr-code-box">
-                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=https://ravenations.lk/eventinfor.php?id=<?= $eventId ?>" alt="Event QR Code" loading="lazy" decoding="async">
+                            <img
+                                id="eventQrImage"
+                                src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=<?= urlencode($qrTargetUrl) ?>"
+                                data-event-id="<?= $eventId ?>"
+                                alt="QR Code for Event #<?= $eventId ?> - <?= rnEscape($eventName) ?>"
+                                loading="lazy"
+                                decoding="async"
+                            >
                         </div>
-                        <span class="qr-caption">Scan to share event</span>
+                        
+
+                        <button
+                            type="button"
+                            id="rnShareEventBtn"
+                            class="rn-share-link-btn"
+                            data-event-id="<?= $eventId ?>"
+                            data-event-name="<?= rnEscape($eventName) ?>"
+                            data-share-url="<?= rnEscape($qrTargetUrl) ?>"
+                        >
+                            <?= rnIcon('share', 'rn-icon rn-icon-sm') ?>
+                            <span id="rnShareBtnText">Share Link</span>
+                        </button>
+                        <span id="rnShareStatus" class="rn-share-status" aria-live="polite"></span>
                     </div>
 
                 </div>
@@ -276,10 +292,83 @@ $pageTitle = rnEscape($eventName) . " | Rave Nations Events";
     }
     ?>
 
-    <!-- Live Countdown & Scroll Reveal Script -->
+    <!-- Live Countdown, QR Sync, Share Link & Scroll Reveal Script -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            /* 1. Smooth Scroll Reveal (Matches Homepage) */
+            /* 0. Sync QR & Share Link with exact current origin/path + event ID */
+            const qrImg = document.getElementById('eventQrImage');
+            const shareBtn = document.getElementById('rnShareEventBtn');
+            const shareBtnText = document.getElementById('rnShareBtnText');
+            const shareStatus = document.getElementById('rnShareStatus');
+
+            const evId = (qrImg && qrImg.getAttribute('data-event-id'))
+                || (shareBtn && shareBtn.getAttribute('data-event-id'))
+                || "<?= $eventId ?>";
+            const dirPath = window.location.pathname.replace(/[^/]*$/, '');
+            const syncedEventUrl = `${window.location.origin}${dirPath}eventinfor.php?id=${encodeURIComponent(evId)}&scanned=1`;
+
+            if (qrImg) {
+                qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(syncedEventUrl)}`;
+            }
+
+            async function copyTextFallback(text) {
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                }
+                const tempInput = document.createElement('input');
+                tempInput.value = text;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                return ok;
+            }
+
+            if (shareBtn) {
+                shareBtn.addEventListener('click', async function () {
+                    const eventTitle = shareBtn.getAttribute('data-event-name') || document.title;
+                    const targetLink = syncedEventUrl || shareBtn.getAttribute('data-share-url') || window.location.href;
+
+                    if (navigator.share) {
+                        try {
+                            await navigator.share({
+                                title: eventTitle,
+                                text: `Check out ${eventTitle} (Event #${evId}) on Rave Nations`,
+                                url: targetLink
+                            });
+                            if (shareBtnText) shareBtnText.textContent = 'Shared!';
+                            if (shareStatus) shareStatus.textContent = 'Event link shared.';
+                            setTimeout(() => {
+                                if (shareBtnText) shareBtnText.textContent = 'Share Link';
+                                if (shareStatus) shareStatus.textContent = '';
+                            }, 2500);
+                            return;
+                        } catch (err) {
+                            if (err && err.name === 'AbortError') return;
+                        }
+                    }
+
+                    try {
+                        const copied = await copyTextFallback(targetLink);
+                        if (copied) {
+                            if (shareBtnText) shareBtnText.textContent = 'Link Copied!';
+                            if (shareStatus) shareStatus.textContent = 'Copied event URL to clipboard.';
+                        } else {
+                            if (shareStatus) shareStatus.textContent = targetLink;
+                        }
+                    } catch (e) {
+                        if (shareStatus) shareStatus.textContent = targetLink;
+                    }
+
+                    setTimeout(() => {
+                        if (shareBtnText) shareBtnText.textContent = 'Share Link';
+                        if (shareStatus) shareStatus.textContent = '';
+                    }, 2500);
+                });
+            }
+
+            /* 1. Smooth Scroll Reveal */
             const revealEls = document.querySelectorAll('[data-rn-reveal]');
             if ('IntersectionObserver' in window) {
                 const observer = new IntersectionObserver((entries, obs) => {

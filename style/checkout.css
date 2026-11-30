@@ -649,3 +649,49 @@ button {
         width: calc(100% - 30px);
     }
 }
+
+/* ==================================================
+   TICKET-STYLE ORDER PREVIEW — RAVE NATIONS
+   ================================================== */
+.ticket-preview-card { padding:18px!important; }
+.preview-ticket {
+    position:relative; overflow:hidden; padding:20px 18px 14px;
+    border:1px solid var(--rn-border); border-radius:16px; background:#fff;
+    box-shadow:0 14px 34px rgba(20,17,34,.08);
+}
+.preview-ticket-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.preview-brand { color:var(--rn-heading); font-size:13px; font-weight:900; letter-spacing:1.1px; }
+.preview-code-label { color:var(--rn-purple-dark); font-size:9px; font-weight:900; letter-spacing:.9px; text-align:right; }
+.preview-qr-wrap { display:flex; flex-direction:column; align-items:center; gap:8px; padding:19px 0 10px; }
+.preview-qr-placeholder { width:min(100%,190px); aspect-ratio:1; display:grid; place-items:center; padding:9px; background:#fff; border:1px solid #f0edf5; color:var(--rn-dark); }
+.preview-qr-placeholder svg { width:100%; height:100%; }
+.preview-qr-note { max-width:250px; color:var(--rn-text); font-size:10px; font-weight:600; text-align:center; line-height:1.4; }
+.preview-event-info { display:flex; flex-direction:column; align-items:center; text-align:center; padding:4px 4px 19px; }
+.preview-label { display:block; color:#858197; font-size:8px; font-weight:900; letter-spacing:1px; }
+.preview-event-info .summary-event-title { margin:5px 0 12px; font-size:clamp(19px,2.3vw,24px); line-height:1.15; overflow-wrap:anywhere; }
+.preview-event-info strong { color:var(--rn-heading); font-size:13px; font-weight:900; }
+.preview-location { display:flex; align-items:center; gap:5px; margin-top:8px; color:var(--rn-text); font-size:11px; font-weight:700; }
+.preview-location .rn-icon { color:var(--rn-purple); }
+.preview-perforation { position:relative; height:1px; margin:0 -18px 18px; border-top:2px dashed var(--rn-border); }
+.preview-perforation::before,.preview-perforation::after { content:""; position:absolute; top:50%; width:20px; height:20px; border-radius:50%; background:var(--rn-pearl); transform:translateY(-50%); }
+.preview-perforation::before { left:-10px; } .preview-perforation::after { right:-10px; }
+.preview-ticket-details { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; align-items:end; }
+.preview-ticket-details strong { display:block; margin-top:5px; color:var(--rn-heading); font-size:13px; font-weight:900; overflow-wrap:anywhere; }
+.preview-ticket-details small { display:block; margin-top:3px; color:var(--rn-text); font-size:10px; font-weight:700; }
+.preview-price { text-align:right; }
+.preview-price strong { color:var(--rn-purple-dark); font-size:clamp(17px,2.5vw,22px); white-space:nowrap; }
+.preview-ticket-foot { margin-top:16px; padding-top:10px; border-top:1px solid var(--rn-border); color:#858197; font-size:8px; font-weight:800; letter-spacing:.7px; text-align:center; }
+.summary-hidden-values { display:none; }
+@media(max-width:900px) {
+    .ticket-preview-card { order:-1; }
+    .preview-ticket { max-width:520px; margin:0 auto; }
+}
+@media(max-width:600px) {
+    .ticket-preview-card { padding:12px!important; }
+    .preview-ticket { padding:17px 15px 13px; border-radius:14px; }
+    .preview-qr-placeholder { width:min(65vw,175px); }
+    .preview-event-info .summary-event-title { font-size:21px; }
+    .preview-perforation { margin-left:-15px; margin-right:-15px; }
+    .preview-ticket-details strong { font-size:12px; }
+    .preview-price strong { font-size:18px; }
+}

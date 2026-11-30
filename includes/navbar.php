@@ -17,9 +17,9 @@
         <nav class="rn-navigation" id="rn-navigation" aria-label="Main Navigation">
             <a href="/rave/" class="rn-active">Home</a>
             <a href="#events">Events</a>
-            <a href="#promotions">Promotions</a>
             <a href="#about">About Us</a>
             <a href="#experience">Experience</a>
+            <a href="#promotions">Download Tickets</a>
             <a href="#platform">Ticketing</a>
             <a href="#contact">Contact</a>
 

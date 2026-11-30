@@ -155,7 +155,7 @@ $backToEventUrl = "event.php?id=" . (int) $package['event_id'];
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="style/checkout.css?v=171">
+    <link rel="stylesheet" href="style/checkout.css?v=20261126-ticket">
     <link rel="stylesheet" href="style/footer.css?v=76">
 </head>
 <body>
@@ -311,40 +311,50 @@ $backToEventUrl = "event.php?id=" . (int) $package['event_id'];
                 </section>
 
                 <!-- Right: Order Summary -->
-                <aside class="checkout-card order-summary-card">
-                    <span class="checkout-section-label">ORDER SUMMARY</span>
-                    <h3 class="summary-event-title"><?= rnEscape($package['event_name']) ?></h3>
+                <aside class="checkout-card order-summary-card ticket-preview-card">
+                    <div class="preview-ticket" aria-label="Ticket order preview">
+                        <header class="preview-ticket-head">
+                            <span class="preview-brand">RAVE NATIONS</span>
+                            <span class="preview-code-label">BOOKING PREVIEW</span>
+                        </header>
 
-                    <div class="summary-event-meta">
-                        <span class="summary-meta-chip">
-                            <?= rnIcon('calendar', 'rn-icon rn-icon-sm') ?>
-                            <span><?= rnEscape($formattedEventDate) ?></span>
-                        </span>
-                        <?php if (!empty($package['location'])): ?>
-                            <span class="summary-meta-chip">
-                                <?= rnIcon('pin', 'rn-icon rn-icon-sm') ?>
-                                <span><?= rnEscape($package['location']) ?></span>
-                            </span>
-                        <?php endif; ?>
-                    </div>
+                        <div class="preview-qr-wrap">
+                            <div class="preview-qr-placeholder" aria-hidden="true">
+                                <svg viewBox="0 0 96 96" role="img">
+                                    <path d="M5 5h30v30H5zM11 11v18h18V11zM61 5h30v30H61zM67 11v18h18V11zM5 61h30v30H5zM11 67v18h18V67z" fill="currentColor" fill-rule="evenodd"/>
+                                    <path d="M43 5h8v8h-8zM51 21h8v8h-8zM43 37h8v8h-8zM59 37h8v8h-8zM43 53h8v8h-8zM59 53h8v8h-8zM75 45h8v8h-8zM43 69h8v8h-8zM59 69h8v8h-8zM75 61h8v8h-8zM51 85h8v6h-8zM67 85h8v6h-8zM83 77h8v8h-8z" fill="currentColor"/>
+                                </svg>
+                            </div>
+                            <span class="preview-qr-note">Your secure QR ticket will be generated after payment</span>
+                        </div>
 
-                    <div class="summary-items-box">
-                        <div class="summary-row">
+                        <div class="preview-event-info">
+                            <span class="preview-label">EVENT NAME</span>
+                            <h3 class="summary-event-title"><?= rnEscape($package['event_name']) ?></h3>
+                            <span class="preview-label">DATE</span>
+                            <strong><?= rnEscape($formattedEventDate) ?></strong>
+                            <?php if (!empty($package['location'])): ?>
+                                <span class="preview-location"><?= rnIcon('pin', 'rn-icon rn-icon-sm') ?> <?= rnEscape($package['location']) ?></span>
+                            <?php endif; ?>
+                        </div>
+
+                        <div class="preview-perforation" aria-hidden="true"></div>
+
+                        <div class="preview-ticket-details">
                             <div>
-                                <div class="summary-item-name"><?= rnEscape($package['package_name']) ?></div>
-                                <span class="summary-item-tag">Main Event Pass (×<span id="summary_qty_display"><?= $quantity ?></span>)</span>
+                                <span class="preview-label">TICKET TYPE</span>
+                                <strong><?= rnEscape($package['package_name']) ?></strong>
+                                <small>Main Event Pass ×<span id="summary_qty_display"><?= $quantity ?></span></small>
                             </div>
-                            <div class="summary-price-col">
-                                <span class="summary-item-price">LKR <span id="summary_total_display"><?= number_format($totalAmount, 2) ?></span></span>
+                            <div class="preview-price">
+                                <span class="preview-label">TOTAL DUE</span>
+                                <strong>LKR <span id="summary_final_display"><?= number_format($totalAmount, 2) ?></span></strong>
                             </div>
                         </div>
-
-                        <hr class="summary-divider">
-
-                        <div class="summary-total">
-                            <span class="summary-total-label">Total Due</span>
-                            <span class="summary-total-amount">LKR <span id="summary_final_display"><?= number_format($totalAmount, 2) ?></span></span>
-                        </div>
+                        <div class="preview-ticket-foot">RAVE NATIONS · OFFICIAL BOOKING PREVIEW</div>
+                    </div>
+                    <div class="summary-hidden-values" aria-hidden="true">
+                        <span id="summary_total_display"><?= number_format($totalAmount, 2) ?></span>
                     </div>
                 </aside>
 
